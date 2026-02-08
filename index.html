@@ -3,99 +3,228 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Duck Hunt JS</title>
+    <title>8-Bit Jungle Hunt</title>
     <style>
-        body { margin: 0; overflow: hidden; background: #70c5ce; cursor: crosshair; font-family: 'Courier New', Courier, monospace; }
-        canvas { display: block; background: linear-gradient(#70c5ce 70%, #228b22 70%); }
-        #ui { position: absolute; top: 10px; left: 10px; color: white; font-size: 24px; pointer-events: none; text-shadow: 2px 2px #000; }
+        :root {
+            --jungle-green: #1a472a;
+            --vine-green: #2d5a27;
+            --retro-gold: #ffd700;
+        }
+
+        body {
+            margin: 0;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Courier New', Courier, monospace;
+            color: white;
+            overflow: hidden;
+        }
+
+        /* The Game Container (The Cabinet) */
+        #game-container {
+            display: grid;
+            grid-template-columns: 800px 250px;
+            border: 8px solid #4a2e19; /* Wooden border */
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        /* Play Area */
+        #viewport {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            background: linear-gradient(#4080ff 0%, #1a472a 80%);
+            overflow: hidden;
+            cursor: crosshair;
+            image-rendering: pixelated;
+        }
+
+        /* 8-bit Jungle Background Elements */
+        .tree {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 150px;
+            background: repeating-linear-gradient(90deg, #0d2b1a 0, #0d2b1a 40px, #1a472a 40px, #1a472a 80px);
+            z-index: 5;
+        }
+
+        /* Sidebar Menu */
+        #sidebar {
+            background: var(--jungle-green);
+            padding: 20px;
+            border-left: 4px solid #4a2e19;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .stat-box {
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border: 2px solid var(--retro-gold);
+            text-align: center;
+        }
+
+        button {
+            background: #8b4513;
+            color: white;
+            border: 3px solid var(--retro-gold);
+            padding: 10px;
+            cursor: pointer;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        button:hover { background: #a0522d; transform: scale(1.05); }
+        button.active { background: var(--retro-gold); color: black; }
+
+        canvas { position: absolute; top: 0; left: 0; z-index: 2; }
     </style>
 </head>
 <body>
 
-<div id="ui">Score: <span id="score">0</span></div>
-<canvas id="gameCanvas"></canvas>
+<div id="game-container">
+    <div id="viewport">
+        <canvas id="gameCanvas"></canvas>
+        <div class="tree"></div>
+    </div>
+
+    <div id="sidebar">
+        <h2 style="color: var(--retro-gold); text-align: center;">JUNGLE HUNT</h2>
+        
+        <div class="stat-box">
+            <div>SCORE</div>
+            <div id="score" style="font-size: 2em;">0000</div>
+        </div>
+
+        <div class="stat-box">
+            <div>LEVEL</div>
+            <div id="difficulty-label">EASY</div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            <button onclick="setDifficulty('easy')" id="btn-easy" class="active">PARROT (EASY)</button>
+            <button onclick="setDifficulty('medium')" id="btn-medium">TOUCAN (MED)</button>
+            <button onclick="setDifficulty('hard')" id="btn-hard">MACAW (HARD)</button>
+        </div>
+
+        <button onclick="resetGame()" style="margin-top: auto; background: #d21f1f;">RESET GAME</button>
+    </div>
+</div>
 
 <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
-    const scoreElement = document.getElementById('score');
-
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    const scoreEl = document.getElementById('score');
+    
+    canvas.width = 800;
+    canvas.height = 600;
 
     let score = 0;
-    let ducks = [];
+    let birds = [];
+    let gameActive = true;
 
-    class Duck {
+    // Difficulty Settings
+    const settings = {
+        easy:   { speed: 3, spawnRate: 0.04, size: 40, label: "EASY" },
+        medium: { speed: 6, spawnRate: 0.02, size: 30, label: "MEDIUM" },
+        hard:   { speed: 10, spawnRate: 0.01, size: 20, label: "HARD" }
+    };
+    let currentDiff = settings.easy;
+
+    class Bird {
         constructor() {
-            this.radius = 30;
-            this.x = Math.random() * (canvas.width - this.radius * 2) + this.radius;
+            this.size = currentDiff.size;
+            this.x = Math.random() * (canvas.width - 100);
             this.y = canvas.height;
-            this.speedY = Math.random() * 3 + 2;
+            this.speedY = (Math.random() * 2 + currentDiff.speed);
             this.speedX = (Math.random() - 0.5) * 4;
-            this.color = `hsl(${Math.random() * 360}, 70%, 50%)`;
-            this.dead = false;
+            // Tropical colors
+            this.bodyColor = `hsl(${Math.random() * 60 + 10}, 100%, 50%)`; // Reds/Yellows
+            this.wingColor = `hsl(${Math.random() * 60 + 180}, 100%, 50%)`; // Blues/Greens
         }
 
         update() {
             this.y -= this.speedY;
             this.x += this.speedX;
-            
-            // Bounce off walls
-            if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
         }
 
         draw() {
-            ctx.beginPath();
-            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-            ctx.fillStyle = this.color;
-            ctx.fill();
-            // Simple Beak
-            ctx.fillStyle = "orange";
-            ctx.fillRect(this.x + 20, this.y - 5, 15, 10);
-            ctx.closePath();
+            // Drawing a "pixelated" bird shape
+            ctx.fillStyle = this.bodyColor;
+            ctx.fillRect(this.x, this.y, this.size, this.size); // Body
+            ctx.fillStyle = this.wingColor;
+            ctx.fillRect(this.x - (this.size/2), this.y + 5, this.size/2, this.size/2); // Left Wing
+            ctx.fillStyle = "white";
+            ctx.fillRect(this.x + (this.size*0.7), this.y + 5, 5, 5); // Eye
         }
     }
 
-    function spawnDuck() {
-        if (Math.random() < 0.03) ducks.push(new Duck());
+    function setDifficulty(level) {
+        currentDiff = settings[level];
+        document.getElementById('difficulty-label').innerText = currentDiff.label;
+        
+        // UI Button highlight
+        ['easy', 'medium', 'hard'].forEach(l => {
+            document.getElementById(`btn-${l}`).classList.remove('active');
+        });
+        document.getElementById(`btn-${level}`).classList.add('active');
+        resetGame();
     }
 
-    function handleClicks(e) {
-        const rect = canvas.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
+    function spawnBird() {
+        if (Math.random() < currentDiff.spawnRate) birds.push(new Bird());
+    }
 
-        ducks.forEach((duck, index) => {
-            const dist = Math.hypot(mouseX - duck.x, mouseY - duck.y);
-            if (dist < duck.radius) {
-                ducks.splice(index, 1);
-                score += 10;
-                scoreElement.innerText = score;
+    function resetGame() {
+        score = 0;
+        scoreEl.innerText = "0000";
+        birds = [];
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+
+        birds.forEach((bird, i) => {
+            if (mx > bird.x - 20 && mx < bird.x + bird.size + 20 &&
+                my > bird.y - 20 && my < bird.y + bird.size + 20) {
+                birds.splice(i, 1);
+                score += (currentDiff.speed * 10);
+                scoreEl.innerText = score.toString().padStart(4, '0');
             }
         });
-    }
+    });
 
     function animate() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        
-        // Draw Grass
-        ctx.fillStyle = "#228b22";
-        ctx.fillRect(0, canvas.height * 0.7, canvas.width, canvas.height * 0.3);
+        // Clear viewport with a sky blue
+        ctx.fillStyle = "#4080ff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        spawnDuck();
+        // Simple 8-bit clouds
+        ctx.fillStyle = "rgba(255,255,255,0.5)";
+        ctx.fillRect(100, 100, 80, 20);
+        ctx.fillRect(400, 150, 100, 25);
 
-        ducks.forEach((duck, index) => {
-            duck.update();
-            duck.draw();
-            if (duck.y < -duck.radius) ducks.splice(index, 1);
+        spawnBird();
+
+        birds.forEach((bird, index) => {
+            bird.update();
+            bird.draw();
+            if (bird.y < -50) birds.splice(index, 1);
         });
 
         requestAnimationFrame(animate);
     }
 
-    window.addEventListener('mousedown', handleClicks);
     animate();
 </script>
+
 </body>
 </html>
