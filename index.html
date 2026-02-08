@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duck Hunt JS</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #70c5ce; cursor: crosshair; font-family: 'Courier New', Courier, monospace; }
+        canvas { display: block; background: linear-gradient(#70c5ce 70%, #228b22 70%); }
+        #ui { position: absolute; top: 10px; left: 10px; color: white; font-size: 24px; pointer-events: none; text-shadow: 2px 2px #000; }
+    </style>
+</head>
+<body>
+
+<div id="ui">Score: <span id="score">0</span></div>
+<canvas id="gameCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreElement = document.getElementById('score');
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let score = 0;
+    let ducks = [];
+
+    class Duck {
+        constructor() {
+            this.radius = 30;
+            this.x = Math.random() * (canvas.width - this.radius * 2) + this.radius;
+            this.y = canvas.height;
+            this.speedY = Math.random() * 3 + 2;
+            this.speedX = (Math.random() - 0.5) * 4;
+            this.color = `hsl(${Math.random() * 360}, 70%, 50%)`;
+            this.dead = false;
+        }
+
+        update() {
+            this.y -= this.speedY;
+            this.x += this.speedX;
+            
+            // Bounce off walls
+            if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+        }
+
+        draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = this.color;
+            ctx.fill();
+            // Simple Beak
+            ctx.fillStyle = "orange";
+            ctx.fillRect(this.x + 20, this.y - 5, 15, 10);
+            ctx.closePath();
+        }
+    }
+
+    function spawnDuck() {
+        if (Math.random() < 0.03) ducks.push(new Duck());
+    }
+
+    function handleClicks(e) {
+        const rect = canvas.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+
+        ducks.forEach((duck, index) => {
+            const dist = Math.hypot(mouseX - duck.x, mouseY - duck.y);
+            if (dist < duck.radius) {
+                ducks.splice(index, 1);
+                score += 10;
+                scoreElement.innerText = score;
+            }
+        });
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // Draw Grass
+        ctx.fillStyle = "#228b22";
+        ctx.fillRect(0, canvas.height * 0.7, canvas.width, canvas.height * 0.3);
+
+        spawnDuck();
+
+        ducks.forEach((duck, index) => {
+            duck.update();
+            duck.draw();
+            if (duck.y < -duck.radius) ducks.splice(index, 1);
+        });
+
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('mousedown', handleClicks);
+    animate();
+</script>
+</body>
+</html>
