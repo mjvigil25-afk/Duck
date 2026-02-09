@@ -3,248 +3,257 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>16-Bit Tropical Trek</title>
+    <title>Jungle Strike: 16-Bit Edition</title>
     <style>
         :root {
             --jungle-deep: #0e2e1e;
             --leaf-bright: #3a914c;
-            --sky-soft: #87ceeb;
-            --wood: #5d3a1a;
             --gold: #f4c430;
+            --ui-bg: #1a1a1a;
         }
 
         body {
             margin: 0;
-            background: #111;
+            background: #050a05;
             display: flex;
             justify-content: center;
             align-items: center;
             height: 100vh;
-            font-family: 'Georgia', serif; /* More 16-bit RPG feel */
+            font-family: 'Courier New', monospace;
             color: white;
             overflow: hidden;
+            user-select: none;
         }
 
-        /* The Game Cabinet */
         #cabinet {
             display: grid;
-            grid-template-columns: 800px 260px;
-            border: 12px solid #3d2511;
-            box-shadow: 0 0 100px rgba(0,255,100,0.1);
-            background: #222;
+            grid-template-columns: 800px 280px;
+            border: 10px solid #2d1b0d;
+            box-shadow: 0 0 40px rgba(0,0,0,0.8);
         }
 
-        /* Viewport Styling */
         #viewport {
             position: relative;
             width: 800px;
             height: 600px;
-            background: linear-gradient(to bottom, #4facfe 0%, #00f2fe 100%);
+            background: #4facfe;
             overflow: hidden;
-            /* Large Custom Reticle */
-            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='none' stroke='red' stroke-width='2'/%3E%3Cline x1='32' y1='2' x2='32' y2='62' stroke='red' stroke-width='2'/%3E%3Cline x1='2' y1='32' x2='62' y2='32' stroke='red' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='4' fill='red'/%3E%3C/svg%3E") 32 32, crosshair;
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='none' stroke='rgba(255,0,0,0.7)' stroke-width='3'/%3E%3Cline x1='32' y1='4' x2='32' y2='60' stroke='red' stroke-width='2'/%3E%3Cline x1='4' y1='32' x2='60' y2='32' stroke='red' stroke-width='2'/%3E%3C/svg%3E") 32 32, crosshair;
         }
 
-        /* Layered Jungle Background */
-        .foliage {
-            position: absolute;
-            bottom: 0;
-            width: 100%;
-            pointer-events: none;
-        }
-        .back-trees { height: 200px; background: repeating-linear-gradient(45deg, #1a472a 0, #1a472a 20px, #143621 20px, #143621 40px); opacity: 0.6; z-index: 1; }
-        .front-leaves { height: 100px; background: #0e2e1e; border-top: 10px solid #2d5a27; z-index: 5; }
-
-        /* Sidebar UI */
         #sidebar {
             background: var(--jungle-deep);
-            padding: 25px;
+            padding: 20px;
             border-left: 6px solid #2d1b0d;
             display: flex;
             flex-direction: column;
-            gap: 15px;
+            gap: 12px;
         }
 
         .panel {
-            background: #1a1a1a;
-            border: 4px inset #333;
-            padding: 15px;
+            background: var(--ui-bg);
+            border: 3px solid #444;
+            padding: 10px;
             text-align: center;
         }
 
-        .label { color: var(--gold); font-size: 0.8em; letter-spacing: 2px; margin-bottom: 5px; }
-        .value { font-size: 2em; font-weight: bold; }
+        .label { color: var(--gold); font-size: 0.7em; margin-bottom: 4px; }
+        .value { font-size: 1.6em; font-weight: bold; color: #fff; }
 
         button {
             background: #2d5a27;
             color: white;
-            border: 4px outset #4a8c3d;
-            padding: 12px;
+            border: 3px outset #4a8c3d;
+            padding: 10px;
             cursor: pointer;
-            font-weight: bold;
-            transition: 0.1s;
+            font-family: inherit;
         }
-        button:active { border-style: inset; transform: translateY(2px); }
-        button.active { background: var(--gold); color: black; border-color: #fff; }
 
-        canvas { position: absolute; top: 0; left: 0; z-index: 2; }
+        button.active { background: var(--gold); color: black; border-style: inset; }
+        #msg-overlay {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            padding: 20px;
+            text-align: center;
+            border: 4px solid var(--gold);
+            z-index: 10;
+            display: none;
+        }
     </style>
 </head>
 <body>
 
 <div id="cabinet">
     <div id="viewport">
+        <div id="msg-overlay">
+            <h2 id="msg-title">GAME OVER</h2>
+            <p id="msg-body">Final Score: 0</p>
+            <button onclick="startGame()">START MISSION</button>
+        </div>
         <canvas id="gameCanvas"></canvas>
-        <div class="foliage back-trees"></div>
-        <div class="foliage front-leaves"></div>
     </div>
 
     <div id="sidebar">
-        <h1 style="color: var(--gold); margin: 0; text-align: center; font-style: italic;">Jungle Strike</h1>
-        
         <div class="panel">
-            <div class="label">TOTAL SCORE</div>
+            <div class="label">HIGH SCORE</div>
+            <div id="high-score" class="value">000000</div>
+        </div>
+        <div class="panel">
+            <div class="label">CURRENT SCORE</div>
             <div id="score" class="value">000000</div>
         </div>
-
         <div class="panel">
-            <div class="label">DIFFICULTY</div>
-            <div id="diff-name" class="value" style="font-size: 1.2em;">EASY</div>
+            <div class="label" id="timer-label">TIME REMAINING</div>
+            <div id="timer" class="value">30</div>
+        </div>
+        <div class="panel" id="lives-panel" style="display:none;">
+            <div class="label">LIFE</div>
+            <div id="lives" class="value" style="color: #ff4444;">❤❤❤</div>
         </div>
 
-        <button onclick="setDiff('easy')" id="btn-easy" class="active">MACAW (Easy)</button>
-        <button onclick="setDiff('medium')" id="btn-medium">TOUCAN (Mid)</button>
-        <button onclick="setDiff('hard')" id="btn-hard">HUMMINGBIRD (Hard)</button>
-
-        <button onclick="resetScore()" style="margin-top: auto; background: #631414; border-color: #a32626;">WIPE DATA</button>
+        <button onclick="setMode('easy')" id="btn-easy" class="active">EASY</button>
+        <button onclick="setMode('medium')" id="btn-medium">MEDIUM</button>
+        <button onclick="setMode('hard')" id="btn-hard">BRUTAL</button>
+        <button onclick="setMode('survival')" id="btn-survival" style="background: #4a148c;">SURVIVAL</button>
     </div>
 </div>
 
 <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
-    const scoreEl = document.getElementById('score');
-    
-    canvas.width = 800;
-    canvas.height = 600;
+    canvas.width = 800; canvas.height = 600;
 
-    let score = 0;
-    let birds = [];
+    // Game State
+    let score = 0, timeLeft = 30, lives = 3, highscore = localStorage.getItem('jungleHigh') || 0;
+    let birds = [], gameActive = false, gameMode = 'easy', survivalTime = 0;
+    let timerInterval;
 
-    // Scaled Difficulty (Easy, Mid, Hard is the new Medium/Fast)
-    const settings = {
-        easy:   { speedBase: 2, spawnRate: 0.04, size: 50, drift: 1, name: "EASY" },
-        medium: { speedBase: 4, spawnRate: 0.025, size: 35, drift: 3, name: "MEDIUM" },
-        hard:   { speedBase: 8, spawnRate: 0.012, size: 25, drift: 6, name: "BRUTAL" }
+    document.getElementById('high-score').innerText = highscore.toString().padStart(6, '0');
+
+    const config = {
+        easy:     { speed: 3, spawn: 0.03, size: 50, drift: 1, type: 'timed' },
+        medium:   { speed: 5, spawn: 0.02, size: 35, drift: 3, type: 'timed' },
+        hard:     { speed: 9, spawn: 0.015, size: 25, drift: 5, type: 'timed' },
+        survival: { speed: 3, spawn: 0.03, size: 45, drift: 1, type: 'survival' }
     };
-    let current = settings.easy;
 
     class Bird {
         constructor() {
-            this.size = current.size + (Math.random() * 10);
-            this.x = Math.random() * (canvas.width - 100);
+            let sets = gameMode === 'survival' ? 
+                { ...config.survival, speed: config.survival.speed + (survivalTime/10) } : config[gameMode];
+            
+            this.size = sets.size;
+            // Ensure bird spawns within horizontal bounds
+            const margin = this.size + 20;
+            this.x = Math.random() * (canvas.width - margin * 2) + margin;
             this.y = canvas.height + 50;
-            
-            // Random Speed Variance
-            this.vy = -(current.speedBase + Math.random() * 3);
-            this.vx = (Math.random() - 0.5) * current.drift;
-            
-            // Sinusoidal movement variables (The "Wobble")
-            this.angle = Math.random() * Math.PI * 2;
-            this.angleSpeed = Math.random() * 0.1;
-
-            // 16-bit colors
+            this.vy = -(sets.speed + Math.random() * 2);
+            // Limit horizontal drift so it never exits the side
+            this.vx = (Math.random() - 0.5) * sets.drift;
             this.hue = Math.random() * 360;
         }
 
         update() {
             this.y += this.vy;
-            // Complex 16-bit movement: Base X speed + Sine wave wobble
-            this.x += this.vx + Math.sin(this.angle) * 2;
-            this.angle += this.angleSpeed;
-
-            // Screen wrap/bounce
-            if (this.x < 0 || this.x > canvas.width - this.size) this.vx *= -1;
+            this.x += this.vx;
+            // Bounce strictly to stay in jungle
+            if (this.x < 10 || this.x > canvas.width - this.size - 10) this.vx *= -1;
         }
 
         draw() {
-            ctx.save();
-            ctx.translate(this.x, this.y);
-            
-            // Body - Wing Flap Animation Simulation
-            const flap = Math.sin(Date.now() * 0.01) * 10;
-            
-            // Draw Bird (16-bit layered look)
-            ctx.fillStyle = `hsl(${this.hue}, 80%, 40%)`; // Shadow
-            ctx.fillRect(0, 0, this.size, this.size);
-            ctx.fillStyle = `hsl(${this.hue}, 80%, 60%)`; // Mid
-            ctx.fillRect(2, 2, this.size - 4, this.size - 4);
-            
-            // Wings
-            ctx.fillStyle = `hsl(${this.hue + 40}, 70%, 50%)`;
-            ctx.fillRect(-10, 10 + flap, 15, 10);
-            ctx.fillRect(this.size - 5, 10 + flap, 15, 10);
-
-            // Eye & Beak
-            ctx.fillStyle = "white"; ctx.fillRect(this.size - 10, 5, 4, 4);
-            ctx.fillStyle = "orange"; ctx.fillRect(this.size, 10, 8, 5);
-            
-            ctx.restore();
+            ctx.fillStyle = `hsl(${this.hue}, 70%, 50%)`;
+            ctx.fillRect(this.x, this.y, this.size, this.size);
+            ctx.fillStyle = "white"; ctx.fillRect(this.x + this.size*0.7, this.y + 5, 4, 4);
+            ctx.fillStyle = "orange"; ctx.fillRect(this.x + this.size, this.y + 10, 10, 5);
         }
     }
 
-    function setDiff(lvl) {
-        current = settings[lvl];
-        document.getElementById('diff-name').innerText = current.name;
-        ['easy', 'medium', 'hard'].forEach(l => document.getElementById(`btn-${l}`).classList.remove('active'));
-        document.getElementById(`btn-${lvl}`).classList.add('active');
-        birds = [];
+    function setMode(m) {
+        gameMode = m;
+        ['easy', 'medium', 'hard', 'survival'].forEach(id => document.getElementById(`btn-${id}`).classList.remove('active'));
+        document.getElementById(`btn-${m}`).classList.add('active');
+        document.getElementById('lives-panel').style.display = (m === 'survival') ? 'block' : 'none';
+        document.getElementById('timer-label').innerText = (m === 'survival') ? 'ELAPSED' : 'TIME REMAINING';
+        stopGame();
+        document.getElementById('msg-overlay').style.display = 'block';
     }
 
-    function resetScore() {
-        score = 0;
-        scoreEl.innerText = "000000";
-        birds = [];
+    function startGame() {
+        score = 0; timeLeft = 30; lives = 3; survivalTime = 0; birds = [];
+        gameActive = true;
+        document.getElementById('msg-overlay').style.display = 'none';
+        
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            if (gameMode === 'survival') {
+                survivalTime++;
+                document.getElementById('timer').innerText = survivalTime;
+            } else {
+                timeLeft--;
+                document.getElementById('timer').innerText = timeLeft;
+                if (timeLeft <= 0) stopGame("TIME UP!");
+            }
+        }, 1000);
+    }
+
+    function stopGame(reason = "GAME OVER") {
+        gameActive = false;
+        clearInterval(timerInterval);
+        if (score > highscore) {
+            highscore = score;
+            localStorage.setItem('jungleHigh', highscore);
+            document.getElementById('high-score').innerText = highscore.toString().padStart(6, '0');
+        }
+        document.getElementById('msg-title').innerText = reason;
+        document.getElementById('msg-body').innerText = `Final Score: ${score}`;
+        document.getElementById('msg-overlay').style.display = 'block';
     }
 
     canvas.addEventListener('mousedown', (e) => {
+        if (!gameActive) return;
         const rect = canvas.getBoundingClientRect();
         const mx = e.clientX - rect.left;
         const my = e.clientY - rect.top;
 
         for (let i = birds.length - 1; i >= 0; i--) {
-            const b = birds[i];
-            if (mx > b.x - 10 && mx < b.x + b.size + 10 &&
-                my > b.y - 10 && my < b.y + b.size + 10) {
+            let b = birds[i];
+            if (mx > b.x && mx < b.x + b.size && my > b.y && my < b.y + b.size) {
                 birds.splice(i, 1);
-                score += Math.floor(Math.abs(b.vy) * 20);
-                scoreEl.innerText = score.toString().padStart(6, '0');
-                break; 
+                score += (gameMode === 'survival' ? 100 : 50);
+                document.getElementById('score').innerText = score.toString().padStart(6, '0');
+                return;
             }
         }
     });
 
     function animate() {
-        // Sky Gradient
-        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        grad.addColorStop(0, '#4facfe');
-        grad.addColorStop(1, '#00f2fe');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#4facfe"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        if (gameActive) {
+            let currentCfg = config[gameMode];
+            let spawnChance = (gameMode === 'survival') ? Math.max(0.01, 0.04 - (survivalTime * 0.0005)) : currentCfg.spawn;
+            
+            if (Math.random() < spawnChance) birds.push(new Bird());
 
-        // Spawn Logic
-        if (Math.random() < current.spawnRate) birds.push(new Bird());
-
-        birds.forEach((bird, index) => {
-            bird.update();
-            bird.draw();
-            if (bird.y < -100) birds.splice(index, 1);
-        });
-
+            birds.forEach((b, i) => {
+                b.update(); b.draw();
+                if (b.y < -b.size) {
+                    birds.splice(i, 1);
+                    if (gameMode === 'survival') {
+                        lives--;
+                        document.getElementById('lives').innerText = "❤".repeat(lives);
+                        if (lives <= 0) stopGame("JUNGLE OVERRUN!");
+                    }
+                }
+            });
+        }
         requestAnimationFrame(animate);
     }
 
     animate();
+    document.getElementById('msg-overlay').style.display = 'block';
 </script>
 </body>
 </html>
